@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="Интерактивная карта звёздного неба с созвездиями и подсказками для наблюдений.">
+  <title>Небесный атлас</title>
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <noscript><style>#map-message { display: none; }</style></noscript>
+  <script src="data/stars.js" defer></script>
+  <script src="data/catalog.js" defer></script>
+  <script src="data/constellations.js" defer></script>
+  <script src="sky.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#map">Перейти к карте</a>
+
+  <header class="site-header">
+    <div class="page-width header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Небесный атлас</span>
+      </a>
+      <nav aria-label="Разделы сайта">
+        <a href="#map">Карта</a>
+        <a href="#observation">Звёзды</a>
+        <a href="#catalog">Созвездия</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="page-title">
+      <img class="hero-art" src="assets/planet-horizon.png" alt="" width="1902" height="827" fetchpriority="high">
+      <div class="page-width hero-content">
+        <h1 id="page-title">Ночное <em>небо</em></h1>
+        <p>Исследуйте созвездия обоих полушарий и узнайте, какие звёзды сейчас над вашим горизонтом.</p>
+        <a class="text-action primary-action" href="#map">Открыть карту</a>
+      </div>
+    </section>
+
+    <section id="map" class="map-section page-width" aria-labelledby="map-title">
+      <div class="map-heading">
+        <div>
+          <p class="section-kicker">Карта неба</p>
+          <h2 id="map-title">Северное полушарие</h2>
+        </div>
+        <div class="mode-bar" role="group" aria-label="Вид карты">
+          <button class="mode-button" type="button" data-mode="north" aria-pressed="true">Северное</button>
+          <button class="mode-button" type="button" data-mode="south" aria-pressed="false">Южное</button>
+          <button class="mode-button live-button" type="button" data-mode="live" aria-pressed="false">Небо сейчас</button>
+        </div>
+      </div>
+      <div class="map-layout">
+        <div class="map-panel">
+          <div class="map-stage" id="map-stage">
+            <canvas id="sky-map" tabindex="0" aria-label="Карта звёздного неба" aria-describedby="keyboard-guide">
+              Интерактивная карта требует браузер с поддержкой Canvas. Выбрать созвездие можно в каталоге.
+            </canvas>
+            <p id="keyboard-guide" class="visually-hidden">Для масштаба используйте клавиши плюс и минус. После приближения перемещайтесь стрелками. Для общего вида нажмите Home.</p>
+            <div id="map-labels"></div>
+            <div id="map-controls" class="map-controls" role="group" aria-label="Управление картой">
+              <button id="zoom-in" type="button" aria-label="Увеличить масштаб" title="Увеличить масштаб">+</button>
+              <button id="zoom-out" type="button" aria-label="Уменьшить масштаб" title="Уменьшить масштаб">−</button>
+              <button id="reset-map" type="button" aria-label="Вернуть общий вид" title="Вернуть общий вид"><span class="target-icon" aria-hidden="true"></span></button>
+            </div>
+            <p id="map-message" class="map-message" role="status">Загружаем карту…</p>
+            <noscript><p class="map-message">Включите JavaScript, чтобы открыть карту и каталог.</p></noscript>
+          </div>
+          <div class="map-footer">
+            <span id="map-reference">Край круга — небесный экватор</span>
+            <output id="zoom-level" aria-label="Масштаб карты">1×</output>
+          </div>
+          <div class="live-context" id="live-context" hidden>
+            <span id="live-clock"></span>
+            <span id="live-coordinates"></span>
+            <button type="button" id="edit-location" class="text-action">Изменить координаты</button>
+          </div>
+        </div>
+
+        <aside class="detail-panel" aria-labelledby="object-name">
+          <canvas id="detail-figure" aria-hidden="true"></canvas>
+          <div id="object-details" class="detail-content">
+            <div class="detail-heading" aria-live="polite">
+              <p class="detail-latin" id="object-latin"></p>
+              <h2 id="object-name" tabindex="-1">Созвездие</h2>
+            </div>
+            <p id="object-description" class="detail-description"></p>
+            <div class="detail-season">
+              <span>Вечером лучше всего</span>
+              <strong id="object-season"></strong>
+            </div>
+            <div class="object-facts">
+              <h3>Интересные факты</h3>
+              <ul id="object-facts"></ul>
+            </div>
+            <p id="visibility-note" class="visibility-note" hidden></p>
+            <div class="detail-actions">
+              <a class="text-action primary-action" href="#observation">Схема и звёзды</a>
+              <button type="button" class="text-action" id="focus-object">Приблизить на карте</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <p class="sky-note" id="sky-note">В сезон наблюдений созвездие поднимается высоко в вечерние часы, если его видно с вашей широты.</p>
+    </section>
+
+    <section id="observation" class="observation-section page-width" aria-labelledby="observation-title">
+      <div class="observation-heading">
+        <div>
+          <p class="section-kicker">Схема созвездия</p>
+          <h2 id="observation-title">Кассиопея</h2>
+        </div>
+        <div class="observation-actions">
+          <p>Нажмите на звезду в списке или на схеме, чтобы выделить её.</p>
+          <button type="button" id="all-figure-labels" class="text-action" aria-pressed="false">Все подписи</button>
+        </div>
+      </div>
+      <div class="observation-grid">
+        <div class="figure-panel">
+          <div class="figure-stage" id="figure-stage">
+            <canvas id="star-figure" aria-hidden="true"></canvas>
+            <div id="star-labels" aria-label="Подписи звёзд"></div>
+          </div>
+        </div>
+        <div class="star-panel">
+          <div class="star-panel-heading">
+            <h3>Звёзды</h3>
+            <span id="star-count"></span>
+          </div>
+          <p id="star-note" class="star-note">Звёзды атласа до 6-й величины и более слабые звёзды, входящие в рисунок.</p>
+          <div class="star-scroll">
+            <ul id="object-stars" class="star-list" aria-label="Список звёзд"></ul>
+          </div>
+          <p id="star-selection" class="star-selection" aria-live="polite" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalog" class="catalog-section page-width" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <h2 id="catalog-title">Созвездия</h2>
+        <label class="search-field" for="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Поиск созвездия</span>
+          <input id="search" type="search" placeholder="Поиск по названию" autocomplete="off">
+        </label>
+      </div>
+      <div class="catalog-toolbar">
+        <div id="season-filters" class="season-filters" role="group" aria-label="Фильтр по сезонам"></div>
+        <p id="catalog-count" class="catalog-count" role="status"></p>
+      </div>
+      <div id="catalog-grid" class="catalog-grid"></div>
+      <div id="empty-results" class="empty-results" hidden>
+        <p>Созвездия не найдены.</p>
+        <button type="button" id="clear-filters" class="text-action primary-action">Сбросить поиск и фильтр</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="location-dialog" aria-labelledby="location-title">
+    <div class="dialog-heading">
+      <h2 id="location-title">Небо сейчас</h2>
+      <button type="button" class="close-dialog" id="close-location" aria-label="Закрыть">×</button>
+    </div>
+    <p>Атлас покажет звёзды над вашим горизонтом в текущий момент.</p>
+    <button type="button" id="auto-location" class="text-action primary-action">Определить местоположение</button>
+    <form id="location-form">
+      <p>Или введите координаты в десятичных градусах.</p>
+      <div class="coordinate-fields">
+        <label for="latitude">Широта <input id="latitude" name="latitude" inputmode="decimal" type="text" placeholder="55,75" required></label>
+        <label for="longitude">Долгота <input id="longitude" name="longitude" inputmode="decimal" type="text" placeholder="37,62" required></label>
+      </div>
+      <p class="coordinate-hint">Юг и запад обозначаются отрицательными числами.</p>
+      <button class="text-action primary-action" type="submit">Показать небо</button>
+    </form>
+    <p id="location-message" class="location-message" role="status" hidden></p>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="page-width footer-inner">
+      <span>Координаты звёзд · J2000</span>
+      <div>
+        <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D">Каталог XHIP</a>
+        <a href="https://github.com/ofrohn/d3-celestial">Данные d3-celestial</a>
+        <a href="https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx">Карты МАС</a>
+        <a href="https://aa.usno.navy.mil/faq/alt_az">Расчёт горизонта</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
